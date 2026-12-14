@@ -83,7 +83,7 @@ export default function ThermalTicketPreview({ ticket, tickets, onClose }) {
           <div className="flex items-center space-x-2">
             <Printer className="w-4 h-4 text-amber-300" />
             <span className="font-bold text-sm">
-              {cfg.widthMm}×{cfg.heightMm}mm Barcode Preview ({cfg.columns}-up)
+              {cfg.widthMm}×{cfg.heightMm}mm {cfg.codePrintMode === 'QR' ? 'QR' : cfg.codePrintMode === 'BOTH' ? 'Barcode + QR' : 'Barcode'} Preview ({cfg.columns}-up)
             </span>
           </div>
           <button

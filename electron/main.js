@@ -11,7 +11,7 @@ let mainWindow = null;
 let tray = null;
 let embeddedServer = null;
 let backupInterval = null;
-let activeServerUrl = 'http://127.0.0.1:4000';
+let activeServerUrl = 'http://127.0.0.1:4100';
 
 function getConfigPath() {
   return path.join(app.getPath('userData'), 'temple_config.json');
@@ -52,9 +52,9 @@ async function startEmbeddedServer(config) {
   if (embeddedServer) return;
 
   try {
-    console.log('[SERVER] Starting in-process Express server on port 4000...');
+    console.log('[SERVER] Starting in-process Express server on port 4100...');
     
-    process.env.PORT = '4000';
+    process.env.PORT = '4100';
     process.env.HOST = '0.0.0.0';
     if (config?.db?.connectionString) {
       process.env.DATABASE_URL = config.db.connectionString;
@@ -73,7 +73,7 @@ async function startEmbeddedServer(config) {
     const db = require('../server/src/db');
     const { runMigrations, runSeeds } = require('../database/migrate.js');
 
-    // 1. Bind HTTP server (prefer port 4000; if occupied by another app, bind a free port)
+    // 1. Bind HTTP server (prefer port 4100; if occupied by another app, bind a free port)
     const listenOnPort = (port) => new Promise((resolve) => {
       const srv = serverApp.listen(port, '0.0.0.0', () => {
         const boundPort = srv.address().port;
@@ -92,7 +92,7 @@ async function startEmbeddedServer(config) {
       });
     });
 
-    embeddedServer = await listenOnPort(4000);
+    embeddedServer = await listenOnPort(4100);
     if (!embeddedServer) {
       embeddedServer = await listenOnPort(0);
     }
@@ -304,7 +304,7 @@ async function createMainWindow(targetUrl) {
           </p>
           <div class="btn-group">
             <button class="btn" onclick="location.reload()">Retry Connection / மீண்டும் இணை</button>
-            <button class="btn btn-sec" onclick="window.electronAPI && window.electronAPI.openSetup ? window.electronAPI.openSetup() : location.href='http://localhost:4000'">Open Settings / அமைப்புகள்</button>
+            <button class="btn btn-sec" onclick="window.electronAPI && window.electronAPI.openSetup ? window.electronAPI.openSetup() : location.href='http://127.0.0.1:4100'">Open Settings / அமைப்புகள்</button>
           </div>
         </div>
       </body>
@@ -409,7 +409,7 @@ ipcMain.handle('save-setup-config', async (event, config) => {
       await startEmbeddedServer(config);
       createMainWindow(activeServerUrl);
     } else {
-      createMainWindow(config.serverUrl || 'http://127.0.0.1:4000');
+      createMainWindow(config.serverUrl || 'http://127.0.0.1:4100');
     }
   }
   return success;
@@ -484,19 +484,19 @@ app.whenReady().then(async () => {
   }
 
   if (isDev) {
-    console.log('[ELECTRON] Development mode: Loading Vite dev server at http://localhost:5173');
-    createMainWindow('http://localhost:5173');
+    console.log('[ELECTRON] Development mode: Loading Vite dev server at http://127.0.0.1:5185');
+    createMainWindow('http://127.0.0.1:5185');
   } else if (config.mode === 'SERVER') {
     await startEmbeddedServer(config);
     createMainWindow(activeServerUrl);
   } else {
-    createMainWindow(config.serverUrl || 'http://127.0.0.1:4000');
+    createMainWindow(config.serverUrl || 'http://127.0.0.1:4100');
   }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       if (isDev) {
-        createMainWindow('http://localhost:5173');
+        createMainWindow('http://127.0.0.1:5185');
       } else {
         const cfg = loadConfig() || { mode: 'SERVER' };
         createMainWindow(cfg.mode === 'SERVER' ? activeServerUrl : cfg.serverUrl);

@@ -1,60 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import JsBarcode from 'jsbarcode';
+import React from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { getLabelConfig } from '../utils/labelConfig';
+import LabelRowPreview from './LabelRowPreview';
 import { QrCode, Printer } from 'lucide-react';
-
-function PreviewBarcodeCell({ code, isSample, cfg }) {
-  const svgRef = useRef(null);
-
-  useEffect(() => {
-    if (code && svgRef.current) {
-      try {
-        const pxHeight = Math.max(18, Math.round(cfg.barcodeHeightMm * 3));
-        JsBarcode(svgRef.current, code, {
-          format: 'CODE128',
-          width: cfg.barWidth,
-          height: pxHeight,
-          displayValue: false,
-          margin: 2
-        });
-      } catch (err) {
-        console.error('JsBarcode preview error:', err);
-      }
-    }
-  }, [code, cfg.barcodeHeightMm, cfg.barWidth]);
-
-  if (!code) {
-    return (
-      <div
-        style={{ height: `${Math.max(40, Math.min(84, cfg.heightMm * 3.2))}px` }}
-        className="flex-1 border border-dashed border-gray-200 rounded bg-gray-50/70 flex items-center justify-center text-[9px] text-gray-400"
-      >
-        Blank ({cfg.cellWidthMm}×{cfg.heightMm}mm)
-      </div>
-    );
-  }
-
-  return (
-    <div
-      style={{ height: `${Math.max(40, Math.min(84, cfg.heightMm * 3.2))}px` }}
-      className={`flex-1 bg-white border rounded px-1.5 py-1 flex flex-col items-center justify-center overflow-hidden ${
-        isSample ? 'border-amber-300' : 'border-gray-300'
-      }`}
-    >
-      <svg
-        ref={svgRef}
-        style={{ height: `${Math.max(20, Math.min(64, cfg.barcodeHeightMm * 2.8))}px` }}
-        className="w-full max-w-[160px]"
-      />
-      {cfg.showCode && (
-        <div className="font-mono font-bold text-[9px] tracking-wider text-gray-900 leading-none mt-0.5">
-          {code}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function LiveBillPreview({
   visitDate,
@@ -89,6 +37,13 @@ export default function LiveBillPreview({
   const visibleRows = rows.slice(0, maxVisibleRows);
   const hiddenRows = rows.length - visibleRows.length;
 
+  const modeLabel =
+    cfg.codePrintMode === 'QR'
+      ? `QR ${cfg.effectiveQrSizeMm}×${cfg.effectiveQrSizeMm}mm`
+      : cfg.codePrintMode === 'BOTH'
+        ? `Barcode + QR ${cfg.effectiveQrSizeMm}×${cfg.effectiveQrSizeMm}mm`
+        : 'Barcode only';
+
   return (
     <div className="bg-white rounded-2xl border border-temple-sandalwood-border shadow-md overflow-hidden">
       {/* Header Bar */}
@@ -97,8 +52,8 @@ export default function LiveBillPreview({
           <QrCode className="w-4 h-4 text-temple-maroon" />
           <span className="text-xs font-bold text-temple-maroon uppercase tracking-wider">
             {showingGenerated
-              ? `Printed Barcodes (${cfg.widthMm}×${cfg.heightMm}mm)`
-              : `Barcode Preview (${cfg.widthMm}×${cfg.heightMm}mm)`}
+              ? `Printed Labels (${cfg.widthMm}×${cfg.heightMm}mm)`
+              : `Label Preview (${cfg.widthMm}×${cfg.heightMm}mm)`}
           </span>
         </div>
         <span
@@ -111,39 +66,32 @@ export default function LiveBillPreview({
           {showingGenerated
             ? `${previewCodes.length} Printed`
             : totalQuantity > 0
-              ? `${totalQuantity} ${totalQuantity === 1 ? 'Barcode' : 'Barcodes'} (${rows.length} ${rows.length === 1 ? 'Row' : 'Rows'})`
+              ? `${totalQuantity} ${totalQuantity === 1 ? 'Label' : 'Labels'} (${rows.length} ${rows.length === 1 ? 'Row' : 'Rows'})`
               : `${cfg.columns}-UP (${cfg.cellWidthMm}×${cfg.heightMm}mm)`}
         </span>
       </div>
 
       {/* Label Strip Preview */}
-      <div className="p-4 bg-stone-100/80 space-y-2">
+      <div className="p-4 bg-stone-100/80 space-y-2 overflow-x-auto">
         {visibleRows.length > 0 ? (
           <>
             <div className="text-[10px] text-center text-gray-500 font-medium">
-              TVS LP46 Neo • {cfg.columns}-up ({cfg.cellWidthMm}×{cfg.heightMm}mm each) • Barcode only
+              TVS LP46 Neo • {cfg.columns}-up ({cfg.cellWidthMm}×{cfg.heightMm}mm, {cfg.colGapMm}mm gap) • {modeLabel}
             </div>
-            <div className="max-w-[360px] mx-auto space-y-1.5">
+            <div className="space-y-1.5">
               {visibleRows.map((rowCodes, idx) => (
-                <div
+                <LabelRowPreview
                   key={idx}
-                  style={{ gap: `${Math.max(4, cfg.colGapMm * 2)}px` }}
-                  className="bg-white p-1.5 rounded-lg border border-gray-300 shadow-sm flex"
-                >
-                  {rowCodes.map((code, colIdx) => (
-                    <PreviewBarcodeCell
-                      key={colIdx}
-                      code={code}
-                      isSample={!showingGenerated}
-                      cfg={cfg}
-                    />
-                  ))}
-                </div>
+                  codes={rowCodes}
+                  cfg={cfg}
+                  scale={3.4}
+                  isSample={!showingGenerated}
+                />
               ))}
             </div>
             {hiddenRows > 0 && (
               <div className="text-center text-[11px] font-semibold text-temple-maroon pt-1">
-                + {hiddenRows} more label {hiddenRows === 1 ? 'row' : 'rows'} ({previewCodes.length - maxVisibleRows * cfg.columns} barcodes)
+                + {hiddenRows} more label {hiddenRows === 1 ? 'row' : 'rows'} ({previewCodes.length - maxVisibleRows * cfg.columns} labels)
               </div>
             )}
             {showingGenerated && onPreviewAll && (
@@ -161,7 +109,7 @@ export default function LiveBillPreview({
           </>
         ) : (
           <div className="max-w-[360px] mx-auto bg-white p-2 rounded-lg border border-dashed border-amber-300 text-center text-[11px] text-amber-800">
-            Select General Darshan ticket count to preview {cfg.widthMm}×{cfg.heightMm}mm ({cfg.columns}-up) barcodes
+            Select General Darshan ticket count to preview {cfg.widthMm}×{cfg.heightMm}mm ({modeLabel})
           </div>
         )}
       </div>

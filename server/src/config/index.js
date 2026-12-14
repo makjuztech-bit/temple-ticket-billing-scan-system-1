@@ -2,11 +2,11 @@ require('dotenv').config();
 
 module.exports = {
   env: process.env.NODE_ENV || 'development',
-  port: parseInt(process.env.PORT || '4000', 10),
+  port: parseInt(process.env.PORT || '4100', 10),
   host: process.env.HOST || '0.0.0.0',
   jwtSecret: process.env.JWT_SECRET || 'temple_super_secret_jwt_key_change_in_production_2026',
   jwtExpiry: process.env.JWT_EXPIRY || '8h',
-  allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:4000,http://127.0.0.1:4000')
+  allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5185,http://127.0.0.1:5185,http://localhost:4100,http://127.0.0.1:4100')
     .split(',')
     .map(s => s.trim()),
   db: process.env.DATABASE_URL
