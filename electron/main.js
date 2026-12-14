@@ -318,6 +318,11 @@ async function createMainWindow(targetUrl) {
     await waitForServer(targetUrl, 8000);
   }
 
+  // Clear stale HTTP cache so upgraded builds always load fresh assets
+  try {
+    await mainWindow.webContents.session.clearCache();
+  } catch (_) {}
+
   console.log('[WINDOW] Loading URL:', targetUrl);
   mainWindow.loadURL(targetUrl);
 

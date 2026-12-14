@@ -82,7 +82,13 @@ app.use('/api/settings', settingsRoutes);
 
 // Serve static frontend build if present (for production/electron single server)
 const clientBuildPath = path.resolve(__dirname, '../../client/dist');
-app.use(express.static(clientBuildPath));
+app.use(express.static(clientBuildPath, {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+  }
+}));
 
 // For any non-API routes, serve client index.html (SPA routing)
 app.use((req, res, next) => {
@@ -92,6 +98,7 @@ app.use((req, res, next) => {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({ success: false, error: 'NotFound', message: 'API endpoint not found' });
   }
+  res.setHeader('Cache-Control', 'no-store');
   const indexPath = path.join(clientBuildPath, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {
